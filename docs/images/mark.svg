@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 72" class="sigil" role="img" stroke="none"><defs>
+<linearGradient id="aurum" x1="0" y1="0" x2=".95" y2=".85">
+<stop stop-color="#ffeab7"/><stop offset=".42" stop-color="#efbb6b"/><stop offset=".76" stop-color="#ffe7a8"/><stop offset="1" stop-color="#c78b42"/>
+</linearGradient>
+<linearGradient id="fold" x1="0" y1="0" x2=".38" y2="1">
+<stop stop-color="#fff0bf"/><stop offset=".58" stop-color="#ebb35d"/><stop offset="1" stop-color="#ae6c29"/>
+</linearGradient>
+</defs>
+<g fill="url(#aurum)">
+<path d="M4 3H60C59 17 51 25 40 32L35 28C42 22 47 15 48 9H10Z"/>
+<path d="M60 69H4C5 55 13 47 24 40L29 44C22 50 17 57 16 63H54Z"/>
+<path d="M5 11C7 25 17 32 29 40C39 47 46 53 49 60H59C55 46 41 38 32 32C21 25 15 19 13 11Z" fill="url(#fold)"/>
+<path d="M21 16H40Q37 21 31 25Q25 21 21 16Z"/>
+<path d="M20 57Q26 52 32 47Q38 52 44 57Z"/>
+<path d="M53 25Q54.5 34.5 64 36Q54.5 37.5 53 47Q51.5 37.5 42 36Q51.5 34.5 53 25Z"/>
+</g></svg>
