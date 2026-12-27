@@ -1,0 +1,11 @@
+{
+  "name": "lahza",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node tests/chrono.cjs && node tests/long.cjs && node tests/offline.cjs && node tests/pomotest.cjs && node tests/regress.cjs && node tests/skyQA.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
