@@ -3,8 +3,8 @@ const {chromium}=require('playwright')
 const http=require('node:http'),fs=require('fs'),assert=require('node:assert/strict')
 const server=http.createServer((req,res)=>{
  const f=req.url==='/'?'index.html':req.url.substring(1)
- if(!['manifest.webmanifest','index.html','sw.js','icon-192.png','icon-512.png'].includes(f))return res.writeHead(404).end()
- res.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.png')?'image/png':f.endsWith('.html')?'text/html; charset=utf-8':'application/manifest+json')
+ if(!['studio.js','studio.css','manifest.webmanifest','index.html','sw.js','icon-192.png','icon-512.png'].includes(f))return res.writeHead(404).end()
+ res.setHeader('Content-Type',f.endsWith('.css')?'text/css':f.endsWith('.js')?'application/javascript':f.endsWith('.png')?'image/png':f.endsWith('.html')?'text/html; charset=utf-8':'application/manifest+json')
  res.end(fs.readFileSync('public/'+f))
 })
 server.listen(0,'127.0.0.1',async()=>{

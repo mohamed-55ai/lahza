@@ -1,0 +1,42 @@
+const {chromium}=require('playwright')
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const url=require('node:url').pathToFileURL(process.cwd()+'/public/index.html').href
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',headless:true,downloadsPath:require('node:path').resolve('test-results/downloads'),args:['--disable-gpu']})
+ try{
+ const p=await b.newPage({acceptDownloads:true})
+ p.setDefaultTimeout(8000)
+ const errors=[];p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
+ await p.addInitScript(()=>{Object.defineProperty(window,'documentPictureInPicture',{value:null})})
+ await p.goto(url)
+ await p.click('#language')
+ await p.click('#jobs');await p.fill('#taskName','Focus test');await p.click('#add');await p.click('#closeTasks')
+ await p.evaluate(()=>openStudio('tools'))
+ const [file]=await Promise.all([p.waitForEvent('download'),p.getByText('Export JSON',{exact:true}).click()])
+ const path=require("node:path").resolve("test-results/roundtrip.json");await file.saveAs(path)
+ assert.equal(JSON.parse(fs.readFileSync(path,'utf8')).tasks.length,1)
+ p.once('dialog',d=>d.accept())
+ await Promise.all([p.waitForEvent('load'),p.locator('#studio input[type=file]').setInputFiles(path)])
+ assert.equal(await p.innerText('#count'),'1')
+ await p.evaluate(()=>openStudio('tools'))
+ const [mini]=await Promise.all([p.waitForEvent('popup'),p.getByText('Mini window',{exact:true}).click()])
+ await mini.click('#miniGo');await p.waitForTimeout(1330);await mini.click('#miniGo')
+ await p.waitForTimeout(300)
+ assert.equal(await mini.innerText('#miniTime'),await p.innerText('#digits'))
+ assert(await p.evaluate(()=>base.ms>=1000&&base.start===null))
+ await mini.close()
+ await p.evaluate(()=>openStudio('audio'))
+ // Two short silent PCM fixtures exercise local playback without speaker output.
+ const buffer=Buffer.alloc(16044)
+ buffer.write('RIFF');buffer.writeUInt32LE(16036,4);buffer.write('WAVEfmt ',8);buffer.writeUInt32LE(16,16);buffer.writeUInt16LE(1,20);buffer.writeUInt16LE(1,22);buffer.writeUInt32LE(8000,24);buffer.writeUInt32LE(16000,28);buffer.writeUInt16LE(2,32);buffer.writeUInt16LE(16,34);buffer.write('data',36);buffer.writeUInt32LE(16000,40)
+ for(let i=0;i<2;i++){
+ await p.locator('#studio input[type=file]').nth(i).setInputFiles({name:'silent.wav',mimeType:'audio/wav',buffer})
+ await p.getByText((i?'Sea':'Rain')+' · Play',{exact:true}).click()
+ }
+ await p.waitForFunction(()=>channels.every((c,i)=>c.track.paused===(i>=2)))
+ await p.getByText('Pause all',{exact:true}).click()
+ assert(await p.evaluate(()=>channels.every(c=>c.track.paused)))
+ assert.deepEqual(errors,[])
+ console.log('PASS download and restore, mini-window controls, concurrent local audio and pause')
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

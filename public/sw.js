@@ -1,5 +1,5 @@
-const prefix='lahza:'+self.registration.scope+':',cacheName=prefix+'bd550c2f9374'
-const assets=['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png']
+const prefix='lahza:'+self.registration.scope+':',cacheName=prefix+'a29b7e66f9e7'
+const assets=['./index.html','./studio.js','./studio.css','./manifest.webmanifest','./icon-192.png','./icon-512.png']
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets))))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const name of await caches.keys())if(name.startsWith(prefix)&&name!==cacheName)await caches.delete(name)

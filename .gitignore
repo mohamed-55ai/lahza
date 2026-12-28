@@ -3,3 +3,4 @@ test-results/
 .env*
 .DS_Store
 Thumbs.db
+/dist/
