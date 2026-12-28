@@ -80,3 +80,14 @@
 #studioContent input[type=checkbox]{accent-color:var(--gold)}
 #studio label:has(input[type=checkbox]){display:block}
 #studioContent button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#studio .soundRow{padding:8px;background:var(--well);border-radius:16px;gap:8px}
+#studio .soundRow button:first-child{flex:0 0 122px}
+#studio .soundRow button:last-child{flex:0 0 auto;color:var(--muted)}
+#studio .soundRow input{min-width:32px;height:32px}
+#studio .soundRow button[aria-pressed=true]{color:var(--gold);background:#e4ae5420}
+#studio .soundFile p{flex:1;margin:0;min-width:80px}
+#studio .cloudBox{padding:16px;border:1px solid var(--edge);border-radius:18px;margin:16px 0;background:var(--well)}
+#studio .cloudBox a{color:var(--gold);text-underline-offset:4px}
+#studio .cloudBox p[role=status]{color:var(--gold)}
+@media(max-width:385px){#studio .soundRow button:first-child{flex-basis:110px;padding:6px}#studio .soundRow{gap:5px}}

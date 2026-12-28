@@ -22,11 +22,13 @@ A focus timer, Pomodoro planner and stopwatch in Arabic and English. No account 
 
 - **Progress** records timer and Pomodoro focus intervals from first use. Breaks, pauses and simultaneous minutes are excluded from the total. Set a goal and explore 12 weeks of activity or save today's progress as an image.
 - **Scene** offers peaks, forest, sea, rain and sunset. Turn on the rotating brass frame, or press **C** for cinema mode. **Esc** brings back the controls.
-- **Sound** includes three alarm tones. Load your own local recordings to mix up to four loops independently. Files stay on the device for this visit.
+- **[Sound](https://lahza.ampleanchovy512.chatgpt.site/#sound)** mixes rain, sea, forest and café [field recordings](docs/audio.md). They loop independently and work offline after caching. Choose a local file for a temporary override or reset to the built-in track.
 - **Tools** lets you enable notifications, open a floating timer (**P**) and export or restore JSON backups. Some browsers use a pop-up for the timer. Back up before replacing your data.
 - **Share** creates links with a common end time. Joining starts a local timer for the remaining time. A profile link contains a fixed snapshot that anyone with the link can read. It excludes task names.
 
-On the hosted site, connect your ChatGPT account under Tools to manually save, restore or delete a cloud copy. Saving transfers task titles, project labels, focus history and goal. Signing out leaves the browser copy in place. Use the browser's site settings to clear local data on shared devices.
+On the [hosted site](https://lahza.ampleanchovy512.chatgpt.site/#sync), sign in through ChatGPT. If your account uses Google, choose Continue with Google on the sign-in screen. Enable auto-sync on each device. Tasks, projects, goal and focus history sync after changes and every 30 seconds in a visible tab. Pause running task timers and finish edits first. Independent task changes merge. For conflicts, export JSON before choosing a copy. Signing out leaves local data on this device.
+
+[Mixer preview](docs/images/mixer.png) · [Test report in Arabic](docs/qa.ar.md)
 
 <p align="center">
   <img src="docs/images/frame.png" width="30%" alt="Forest hourglass">

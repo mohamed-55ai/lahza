@@ -44,7 +44,7 @@ function logRange(from,to,a){
  const entries=logs(),id=a?.id||'',line=entries.find(row=>row[0]===from&&row[2]===id)
  if(line){if(line[1]>=to)return;line[1]=to}
  else entries.push([from,to,id,a?.title||''])
- savePref('history',JSON.stringify(entries.slice(-8000)))
+ savePref('history',JSON.stringify(entries.slice(-8000)));queueSync()
 }
 function logClock(s,a){if(s?.start!=null&&!s.break)logRange(s.start,Math.min(Date.now(),s.start+s.duration-s.ms),a)}
 function flush(){
@@ -95,7 +95,7 @@ function insights(panel){
  const input=node('input');input.type='number';input.min=1;input.max=1440;input.value=goal;input.setAttribute('aria-label',L('الهدف بالدقائق','Goal in minutes'))
  panel.append(box(input,button(L('حفظ الهدف بالدقائق','Set goal in minutes'),()=>{
  if(!input.value||!input.checkValidity()){input.reportValidity();return}
- savePref('goal',input.value);studioPage()
+ savePref('goal',input.value);queueSync();studioPage()
  })))
  panel.append(heading(L('آخر ١٢ أسبوع','Last 12 weeks')))
  const grid=node('div','activity')
@@ -400,9 +400,10 @@ function scenes(panel){
 
 
 
-const channels=['rain','sea','cafe','fire'].map(id=>{
- const track=new Audio();track.loop=true
- track.volume=Number(pref('vol.'+id,'35'))/100
+const ambientURL=id=>window.lahzaAudio?.[id]||'./'+id+'.mp3'
+const channels=['rain','sea','forest','cafe'].map(id=>{
+ const track=new Audio();track.loop=true;track.preload='none';track.src=ambientURL(id)
+ track.volume=Math.min(100,Math.max(0,Number(pref('vol.'+id,'35'))||0))/100
  return {id,track,name:''}
 })
 function soundStudio(panel){
@@ -417,29 +418,36 @@ function soundStudio(panel){
  b.setAttribute('aria-pressed',pref('bell','1')===rate);bells.append(b)
  }
  panel.append(bells,hint(sound?L('اضغط للمعاينة. الجرس يتكرر ١٠ ثوانٍ عند الانتهاء.','Tap to preview. The alarm repeats for 10 seconds.'):L('الجرس مكتوم. فعّله من أعلى الصفحة.','The alarm is muted. Enable it in the header.')))
- panel.append(heading(L('مزج الأصوات','Ambient mixer')),hint(L('اختار ملفات من جهازك للجلسة. تفضل محلية وتشتغل في حلقة لحد ما توقفها أو تقفل الصفحة.','Choose your own files for this session. Audio stays on this device and loops until stopped or the page closes.')))
- const labels=L(['مطر','بحر','مقهى','مدفأة'],['Rain','Sea','Café','Fire'])
+ panel.append(heading(L('مزج الأصوات','Ambient mixer')),hint(L('اضغط للتشغيل وامزج أكتر من صوت. تقدر كمان تختار ملف من جهازك للجلسة.','Play and mix built-in soundscapes or choose a local file for this session.')))
+ const labels=L(['مطر','بحر','غابة','مقهى'],['Rain','Sea','Forest','Café'])
  channels.forEach((channel,i)=>{
  const {track,id}=channel,label=labels[i],f=node('input')
  f.type='file';f.hidden=true;f.accept='audio/*'
  const play=button('',async()=>{
- if(!track.src){f.click();return}
+ if(track.error)track.load()
  if(!track.paused){track.pause();sync();return}
- try{await track.play();sync()}catch{alert(L('تعذّر تشغيل الملف. جرّب ملفًا آخر.','Unable to play. Choose another file.'))}
+ try{await track.play();sync()}catch(e){sync();if(e.name==='AbortError')return;alert(L('تعذّر تشغيل الملف. جرّب ملفًا آخر.','Unable to play. Choose another file.'))}
  })
  const sync=()=>{play.textContent=label+' · '+(!track.src?L('اختيار','Load'):track.paused?L('تشغيل','Play'):L('إيقاف','Pause'));play.setAttribute('aria-pressed',!track.paused)}
  sync()
  f.onchange=()=>{
  const file=f.files[0];if(!file)return
- track.pause();if(track.src)URL.revokeObjectURL(track.src)
+ track.pause();if(channel.name)URL.revokeObjectURL(track.src)
  track.src=URL.createObjectURL(file);channel.name=file.name
  studioPage()
  }
  const volume=node('input');volume.type='range';volume.min=0;volume.max=100;volume.value=Math.round(track.volume*100)
  volume.setAttribute('aria-label',label+L(' · مستوى الصوت',' · volume'))
  volume.oninput=()=>{track.volume=Number(volume.value)/100;savePref('vol.'+id,volume.value)}
- const row=box(play,volume)
- if(track.src){const swap=button(L('تغيير','Change'),()=>f.click());swap.title=channel.name;row.append(swap)}
+ const row=box(play,volume);track.onpause=track.onplaying=sync
+ row.classList.add('soundRow')
+ const swap=button(L('ملف','File'),()=>f.click());swap.title=label+' · '+(channel.name||L('اختيار ملف','Select file'));swap.setAttribute('aria-label',swap.title);row.append(swap)
+ if(channel.name){
+  const custom=box(hint(channel.name),button(L('رجوع للأصلي','Reset sound'),()=>{
+   track.pause();URL.revokeObjectURL(track.src);track.src=ambientURL(id);channel.name='';studioPage()
+  }))
+  custom.classList.add('soundFile');panel.append(custom)
+ }
  panel.append(f,row)
  })
  panel.append(button(L('إيقاف الكل','Pause all'),()=>{channels.forEach(c=>c.track.pause());studioPage()}))
@@ -495,6 +503,8 @@ function joinRoom(hash){
 }
 function incoming(){
  const hash=location.hash
+ if(hash==='#sync'){openStudio('tools');cloudView?.scrollIntoView({block:'nearest'});return}
+ if(hash==='#sound'){openStudio('audio');return}
  if(hash==='#studio'){openStudio();return}
  if(!/^#(profile|room)=/.test(hash))return
  const title=$('studioHeader'),panel=$('studioContent')
@@ -522,46 +532,223 @@ function incoming(){
 }
 
 
-function cloudControls(panel){
- if(location.origin!=='https://lahza.ampleanchovy512.chatgpt.site')return
- const controls=node('div'),status=hint('')
- panel.append(heading(L('المزامنة بين الأجهزة','Sync across devices')),hint(L('تقدر تحفظ نسخة من مهامك وسجلّك وهدفك في حسابك وتستعيدها يدويًا على جهاز تاني.','Manually save tasks, history and goal to your account and restore them on another device.')),controls,status)
- const auth=signIn=>{
- const a=node('a','',signIn?L('تسجيل الدخول بحساب ChatGPT','Sign in with ChatGPT'):L('تسجيل الخروج','Sign out'))
- a.target='_top';a.href=(signIn?'/signin-with-chatgpt':'/signout-with-chatgpt')+'?return_to=%2F%23studio'
- return a
+// Sync is opt-in per browser. Only the Sites origin provides trusted account identity.
+const hosted=location.origin==='https://lahza.ampleanchovy512.chatgpt.site'
+let cloudView=null,cloudState=null,syncBusy=false,syncNotice='',syncConflict=false
+const enabledAccount=()=>pref('autoSync','')
+const sameValue=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+const safeToSync=()=>!list.some(busy)&&!editing&&!$('taskName').value.trim()&&!$('project').value.trim()&&!$('confirm').open&&!$('plan').open
+function syncBase(value){
+ const write=arguments.length>0
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('lahza-sync',1)
+  request.onupgradeneeded=()=>request.result.createObjectStore('state')
+  request.onerror=()=>reject(request.error)
+  request.onsuccess=()=>{
+   const db=request.result,tx=db.transaction('state',write?'readwrite':'readonly')
+   const store=tx.objectStore('state')
+   const op=write?(value?store.put(value,'last'):store.delete('last')):store.get('last')
+   tx.oncomplete=()=>{db.close();resolve(op.result)}
+   tx.onabort=()=>{db.close();reject(tx.error)}
+  }
+ })
+}
+function mergeBackups(base,local,remote){
+ function select(original,a,b){
+  if(sameValue(a,b)||sameValue(b,original))return a
+  if(sameValue(a,original))return b
+  throw Error('conflict')
  }
- let revision=null
- async function run(method){
- if(method==='PUT'&&revision&&!confirm(L('استبدال النسخة السحابية ببيانات هذا الجهاز؟','Replace your cloud copy with this device’s data?')))return
- if(method==='DELETE'&&!confirm(L('مسح النسخة السحابية فقط؟','Delete only your cloud backup?')))return
- controls.replaceChildren();status.textContent=L('جاري الاتصال…','Connecting…')
- try{
- const response=await fetch('/api/backup',{method,cache:'no-store',headers:method==='GET'?{}:{'Content-Type':'application/json','X-Lahza-Revision':revision||'new'},body:method==='PUT'?JSON.stringify(snapshot()):undefined})
- if(response.status===401){status.textContent='';controls.append(auth(true));return}
- if(!response.ok)throw Error(String(response.status))
- const result=await response.json()
- if(!controls.isConnected)return
- revision=result.revision
- const row=box(button(L('حفظ في الحساب','Save to account'),()=>run('PUT')))
- if(result.data||method==='PUT'){
- row.append(button(L('استعادة من الحساب','Restore from account'),async()=>{
- try{
- const res=await fetch('/api/backup',{cache:'no-store'})
- if(!res.ok)throw Error()
- const latest=await res.json()
- if(latest.revision!==revision){await run('GET');return}
- if(applyData(latest.data))location.reload()
- }catch{status.textContent=L('تعذّرت الاستعادة.','Restore failed.')}
- }),button(L('مسح السحابة','Delete cloud copy'),()=>run('DELETE')))
+ const refs=[base,local,remote].map(v=>new Map(v.tasks.map(t=>[t.id,t])))
+ const tasks=[]
+ for(const id of new Set([...refs[2].keys(),...refs[1].keys(),...refs[0].keys()])){
+  const item=select(...refs.map(m=>m.get(id)))
+  if(item)tasks.push(item)
  }
- controls.append(row,auth(false))
- status.textContent=method==='GET'?(result.data?L('نسخة سحابية متاحة','Cloud copy available'):L('مفيش نسخة محفوظة','No saved backup')):method==='PUT'?L('تم الحفظ','Saved'):L('تم مسح النسخة','Cloud copy deleted')
+ const intervals=new Map()
+ for(const line of [...remote.history,...local.history]){
+  const k=JSON.stringify([line[0],line[2]])
+  if(!intervals.has(k)||intervals.get(k)[1]<line[1])intervals.set(k,line)
+ }
+ const history=[...intervals.values()].sort((a,b)=>a[0]-b[0]).slice(-8000)
+ return checkData({...remote,tasks,history,goal:select(base.goal,local.goal,remote.goal)})
+}
+async function fetchBackup(method='GET',record,data){
+ const headers={}
+ if(method!=='GET'){
+  headers['X-Lahza-Revision']=record.revision||'new'
+  headers['X-Lahza-Account']=record.account
+  headers['Content-Type']='application/json'
+ }
+ const resp=await fetch('/api/backup',{method,headers,cache:'no-store',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(14000)})
+ if(!resp.ok)throw Error(String(resp.status))
+ const result=await resp.json()
+ if(method==='GET'){
+  if(!result.account)throw Error('account')
+  if(result.data!==null)checkData(result.data)
+ }
+ return result
+}
+function installBackup(data){
+ checkData(data)
+ const old=[key,'lahza.history','lahza.goal'].map(k=>[k,localStorage.getItem(k)])
+ try{
+  localStorage.setItem('lahza.history',JSON.stringify(data.history))
+  localStorage.setItem('lahza.goal',String(data.goal))
+  localStorage.setItem(key,JSON.stringify(data.tasks))
  }catch(err){
- status.textContent=err.message==='409'?L('النسخة اتغيّرت من جهاز آخر. افتحها من جديد قبل الحفظ.','Another device changed your backup. Reconnect before saving.'):L('تعذر الاتصال بالحساب. النسخة المحلية متاحة.','Account unavailable. Local backup is still available.')
- connect()
+  for(const [k,v] of old)if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+  throw err
  }
+ dispatchEvent(new StorageEvent('storage',{key}))
+ if($('studio').open&&pane==='stats'&&!$('studioContent').contains(document.activeElement))studioPage()
+}
+function stopSync(){
+ savePref('autoSync','')
+ syncBase(null).catch(()=>{})
+ syncConflict=false
+}
+async function operateSync(action,shown){
+ const auto=action==='auto',enable=action==='enable',read=action==='read'
+ const owner=enabledAccount()
+ if(auto&&(!owner||syncConflict))return
+ if(!read&&action!=='delete'&&!safeToSync()){
+  syncNotice=L('المزامنة هتكمل بعد إيقاف مؤقّت المهمة أو إنهاء التعديل.','Pause the task timer or finish editing to sync.')
+  return
  }
- function connect(){controls.replaceChildren(button(L('فتح حسابي','Connect account'),()=>run('GET')))}
- connect()
+ const record=await fetchBackup()
+ cloudState=record
+ if((owner&&record.account!==owner)||(shown&&shown.account!==record.account)){
+  stopSync();throw Error('account')
+ }
+ if(read){syncNotice=syncConflict?L('اختار النسخة المراد الاحتفاظ بها.','Choose which copy to keep.'):'';return}
+ if(!auto&&!enable&&shown&&shown.revision!==record.revision)throw Error('conflict')
+ if(auto&&owner!==enabledAccount())return
+ if(action==='delete'){
+  stopSync()
+  const saved=await fetchBackup('DELETE',record)
+  cloudState={...record,data:null,revision:saved.revision}
+  syncNotice=L('اتمسحت نسخة الحساب. بيانات الجهاز محفوظة.','Cloud copy deleted. Device data retained.')
+  return
+ }
+ if(!safeToSync())return
+ const local=checkData(snapshot()),remote=record.data
+ let next=local
+ if(action==='pull')next=remote
+ if(enable&&remote&&!sameValue(local,remote)){
+  if(!local.tasks.length&&!local.history.length&&local.goal===60)next=remote
+  else throw Error('conflict')
+ }
+ if(auto){
+  const previous=await syncBase()
+  if(!previous||previous.account!==owner||!remote){
+   stopSync();throw Error('detached')
+  }
+  const initial=previous.data
+  if(sameValue(local,remote))next=local
+  else if(sameValue(local,initial))next=remote
+  else if(sameValue(initial,remote))next=local
+  else next=mergeBackups(initial,local,remote)
+ }
+ if(!next)throw Error('conflict')
+ if(auto&&owner!==enabledAccount())return
+ if(!safeToSync()||!sameValue(local,snapshot()))throw Error('changed')
+ if(!sameValue(next,remote)){
+  const result=await fetchBackup('PUT',record,next)
+  record.revision=result.revision;record.data=next
+ }
+ if(auto&&owner!==enabledAccount())return
+ if(!sameValue(local,next)){
+  if(!safeToSync()||!sameValue(local,snapshot()))throw Error('changed')
+  installBackup(next)
+ }
+ if(enable||owner){
+  if(!auto||!sameValue(local,remote)||!sameValue((await syncBase())?.data,next))await syncBase({account:record.account,data:next})
+  if(enable)localStorage.setItem('lahza.autoSync',record.account)
+ }
+ syncConflict=false
+ syncNotice=L('آخر مزامنة ','Synced at ')+new Date().toLocaleTimeString(en?'en':'ar-EG')
+}
+async function runSync(action='auto'){
+ if(!hosted||syncBusy||action==='auto'&&(!enabledAccount()||syncConflict))return
+ syncBusy=true
+ const shown=cloudState
+ if(action!=='auto'){syncNotice=L('جاري الاتصال…','Connecting…');paintCloud()}
+ try{
+  const run=()=>operateSync(action,shown)
+  if(navigator.locks)await navigator.locks.request('lahza-cloud',run)
+  else await run()
+ }catch(e){
+  if(e.message==='401'||e.message==='412'||e.message==='account'){
+   stopSync();cloudState=null
+   syncNotice=e.message==='401'?L('سجّل الدخول للوصول لمهامك.','Sign in to access your tasks.'):L('الحساب اتغيّر. أعد الاتصال.','Account changed. Connect again.')
+  }else if(['conflict','409'].includes(e.message)){
+   syncConflict=true
+   syncNotice=L('النسختين مختلفتين. احفظ ملف JSON أولًا، وبعدها اختار النسخة اللي هتحتفظ بيها.','Copies differ. Export JSON first, then choose which copy to keep.')
+  }else if(e.message==='detached'){
+   syncNotice=L('المزامنة اتوقفت. راجع نسخة الحساب قبل التفعيل.','Sync stopped. Check your account copy before enabling again.')
+  }else if(e.message==='changed'){
+   syncNotice=L('في تغييرات جديدة. جرّب المزامنة تاني.','New changes detected. Sync again.')
+  }else syncNotice=L('تعذّرت المزامنة. بيانات الجهاز متاحة.','Sync unavailable. Your device data is still accessible.')
+ }finally{syncBusy=false;paintCloud()}
+}
+
+function cloudControls(panel){
+ if(!hosted)return
+ cloudView=node('div','cloudBox')
+ panel.append(cloudView)
+ paintCloud()
+ if(!cloudState&&!syncBusy)runSync('read')
+}
+function paintCloud(){
+ if(!cloudView?.isConnected)return
+ const root=cloudView
+ root.replaceChildren(heading(L('المزامنة بين الأجهزة','Device sync')))
+ const auth=node('a','',cloudState?L('تسجيل الخروج','Sign out'):L('تسجيل الدخول عبر ChatGPT','Sign in via ChatGPT'))
+ auth.href=(cloudState?'/signout-with-chatgpt':'/signin-with-chatgpt')+'?return_to=%2F%23sync'
+ auth.target='_top'
+ if(cloudState)auth.onclick=()=>{stopSync();cloudState=null}
+ const msg=hint(syncNotice)
+ msg.setAttribute('role','status')
+ if(syncBusy){root.append(msg);return}
+ if(!cloudState){
+  root.append(hint(L('لو حسابك مربوط بجوجل، اختار «المتابعة باستخدام Google» في شاشة تسجيل الدخول. استخدم نفس الحساب على كل جهاز.','For a Google-linked account, choose Continue with Google on the sign-in screen. Use the same account on every device.')),box(auth,button(L('إعادة الاتصال','Reconnect'),()=>runSync('read'))),msg)
+  return
+ }
+ const enabled=!!enabledAccount()
+ root.append(hint(L('المهام ومشاريعها وسجل التركيز والهدف. التفعيل اختياري على كل جهاز. المزامنة كل ٣٠ ثانية والصفحة ظاهرة وبعد انتهاء مؤقّت المهمة.','Sync tasks, projects, focus history and goal. Enable per device. Checks every 30 seconds while visible and after task timers stop.')))
+ const toggle=button(enabled?L('إيقاف المزامنة التلقائية','Disable auto-sync'):L('تفعيل المزامنة التلقائية','Enable auto-sync'),()=>{
+  if(enabled){stopSync();syncNotice=L('المزامنة متوقفة','Sync disabled');paintCloud()}
+  else runSync('enable')
+ },'primary')
+ toggle.id='syncToggle'
+ const main=box(toggle)
+ if(enabled&&!syncConflict)main.append(button(L('مزامنة الآن','Sync now'),()=>runSync('auto')))
+ root.append(main,msg)
+ const backup=cloudState.data
+ root.append(hint(backup?L('مهام الحساب · ','Account tasks · ')+backup.tasks.length+L('  |  على الجهاز · ','  |  On device · ')+list.length:L('الحساب مفيهوش نسخة محفوظة.','No backup on this account.')))
+ const row=box(button(L('حفظ في الحساب','Save to account'),()=>{
+  if(!backup||confirm(L('استبدال نسخة الحساب بالكامل ببيانات الجهاز؟','Replace the entire account copy with this device?')))runSync('push')
+ }))
+ if(backup)row.append(button(L('استعادة من الحساب','Restore from account'),()=>{
+  if(confirm(L('استبدال المهام والسجلّ والهدف على الجهاز بنسخة الحساب؟','Replace local tasks, history and goal with the account copy?')))runSync('pull')
+ }),button(L('مسح نسخة الحساب','Delete cloud copy'),()=>{
+  if(confirm(L('إيقاف المزامنة ومسح نسخة الحساب؟ بيانات الجهاز هتفضل محفوظة.','Stop syncing and delete the account copy? Local data stays.')))runSync('delete')
+ }))
+ root.append(row,box(auth,button(L('تحديث','Refresh'),()=>runSync('read'))),hint(L('تسجيل الخروج بيسيب بيانات الجهاز محفوظة.','Signing out keeps data on this device.')))
+}
+let syncTicket
+function queueSync(){
+ if(!hosted||!enabledAccount())return
+ clearTimeout(syncTicket)
+ syncTicket=setTimeout(()=>runSync(),1800)
+}
+if(hosted){
+ setInterval(()=>{if(!document.hidden)runSync()},30000)
+ window.addEventListener('online',queueSync)
+ window.addEventListener('pageshow',queueSync)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueSync()})
+ window.addEventListener('storage',e=>{
+  if(e.key==='lahza.autoSync'){cloudState=null;syncConflict=false;paintCloud()}
+ })
 }

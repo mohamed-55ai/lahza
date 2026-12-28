@@ -17,6 +17,7 @@ const data={app:'lahza',version:2,history:[],tasks:[],goal:40}
 async function request(user,method='GET',revision='new',from=origin){
  const body=method==='PUT'?JSON.stringify(data):undefined
  const headers={'Content-Type':'application/json',Origin:from,'X-Lahza-Revision':revision}
+ if(user&&method!=='GET')headers['X-Lahza-Account']=(await (await request(user)).json()).account
  if(body)headers['Content-Length']=String(Buffer.byteLength(body))
  if(user)headers['oai-authenticated-user-id']=user
  return worker.fetch(new Request(origin+'/api/backup',{method,headers,body}),env)

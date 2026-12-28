@@ -1203,7 +1203,7 @@ function write(){
  const running=changed.find(busy)
  if(running)for(const a of merged)if(busy(a)&&a.id!==running.id)holdTask(a)
  localStorage.setItem(key,JSON.stringify(merged))
- baseline=indexTasks(merged)
+ baseline=indexTasks(merged);queueSync()
  }catch{warn()}
 }
 
@@ -1440,4 +1440,3 @@ refreshUI();route();incoming();addEventListener("hashchange",incoming)
 
 if('serviceWorker' in navigator && window.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 </script></html>
-
