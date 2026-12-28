@@ -14,7 +14,19 @@
   <a href="README.md" lang="en">English guide</a>
 </p>
 
-<a href="https://lahza.ampleanchovy512.chatgpt.site/#timer"><img src="docs/images/hourglass.png" width="100%" alt="ساعة رملية ذهبية فوق جبال تحت ضوء القمر. اضغط لفتح المؤقّت."></a>
+<a href="https://lahza.ampleanchovy512.chatgpt.site/#timer"><img src="docs/images/aurora.png" width="100%" alt="ساعة رملية ذهبية فوق جبال تحت ضوء القمر. اضغط لفتح المؤقّت."></a>
+
+## الجديد في لحظة ٣
+
+افتح **مساحة العمل** من زر الإعدادات أو اضغط **Ctrl + K** أو **⌘ + K**. جرّب يومك الأول في ثلاث خطوات.
+
+1. افتح [لوحة المهام](https://lahza.ampleanchovy512.chatgpt.site/#board) وأضف ملاحظات وخطوات صغيرة. اسحب المهمة بين الأعمدة أو استخدم أزرار النقل والترتيب.
+2. اختار [تخطيط اليوم](https://lahza.ampleanchovy512.chatgpt.site/#day)، حدّد ساعة البداية ورتّب الجلسات. شغّل التتابع أو ابدأ بقالب بومودورو. من [الصوت](https://lahza.ampleanchovy512.chatgpt.site/#sound) امزج تسجيلات الطبيعة مع المؤثرات المولّدة على جهازك.
+3. سجّل تقييمك في [اليوميات](https://lahza.ampleanchovy512.chatgpt.site/#journal)، وراجع [تقرير التركيز](https://lahza.ampleanchovy512.chatgpt.site/#reports) واحفظه من نافذة الطباعة بصيغة PDF. تابع التحديات في [الإنجازات](https://lahza.ampleanchovy512.chatgpt.site/#awards).
+
+[![لوحة المهام في لحظة](docs/images/workspace.png)](https://lahza.ampleanchovy512.chatgpt.site/#board)
+
+[التخصيص](https://lahza.ampleanchovy512.chatgpt.site/#settings) بيضم السمات والخلفية الشخصية ووضع الهدوء والنسخ المحلية. بعد أول تحميل كامل، جرّب إعادة فتح الموقع من نفس المتصفح بدون إنترنت. مسح بيانات المتصفح ممكن يمسح النسخ المحلية كمان. احتفظ بملف JSON قبل تغيير الجهاز. اليوميات والملاحظات موجودة في الملف، فخليه خاص. الصورة الشخصية محفوظة في المتصفح فقط. تسجيل الدخول اختياري للنسخ السحابي القديم، والتطويرات الجديدة بتشتغل من غيره.
 
 ## مساحتك
 

@@ -14,7 +14,19 @@ A focus timer, Pomodoro planner and stopwatch in Arabic and English. No account 
   <a href="README.ar.md" lang="ar">اقرأ بالعربية</a>
 </p>
 
-<a href="https://lahza.ampleanchovy512.chatgpt.site/#timer"><img src="docs/images/hourglass.png" width="100%" alt="A gold hourglass counts down against a moonlit mountain sky. Open the timer."></a>
+<a href="https://lahza.ampleanchovy512.chatgpt.site/#timer"><img src="docs/images/aurora.png" width="100%" alt="A gold hourglass counts down against a moonlit mountain sky. Open the timer."></a>
+
+## A day with Lahza 3
+
+Press **Ctrl + K** or **⌘ + K** to search your workspace.
+
+1. Add a task to the [board](https://lahza.ampleanchovy512.chatgpt.site/#board), break it into steps and choose a repeat schedule. Drag a card or use the move buttons.
+2. Choose a start time in the [daily planner](https://lahza.ampleanchovy512.chatgpt.site/#day). Run your queue or use a Pomodoro template. Blend [recordings and synthesized sounds](https://lahza.ampleanchovy512.chatgpt.site/#sound) into a saved mix.
+3. Leave a [private reflection](https://lahza.ampleanchovy512.chatgpt.site/#journal), review [milestones](https://lahza.ampleanchovy512.chatgpt.site/#awards) and print a [focus report](https://lahza.ampleanchovy512.chatgpt.site/#reports) to PDF.
+
+[![Lahza task board](docs/images/workspace.png)](https://lahza.ampleanchovy512.chatgpt.site/#board)
+
+[Personalize](https://lahza.ampleanchovy512.chatgpt.site/#settings) your theme, background and Zen mode. After the first full load, reopen in the same browser for offline access. Clearing site data also clears device backups. Export JSON before moving devices and keep it private because it includes journal entries and notes. Your background image stays in this browser. All new features run locally. The optional hosted backup covers the original tasks, history and daily goal only.
 
 ## Your space
 

@@ -1,9 +1,9 @@
 {
   "name": "lahza",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
-    "test": "node tests/chrono.cjs && node tests/long.cjs && node tests/offline.cjs && node tests/pomotest.cjs && node tests/regress.cjs && node tests/skyQA.cjs && node tests/studio.cjs && node tests/backup.mjs && node tests/tools.cjs && node tests/sync.cjs"
+    "test": "node tests/chrono.cjs && node tests/long.cjs && node tests/offline.cjs && node tests/pomotest.cjs && node tests/regress.cjs && node tests/skyQA.cjs && node tests/studio.cjs && node tests/backup.mjs && node tests/tools.cjs && node tests/sync.cjs && node tests/workspace.cjs && node tests/ambience.cjs && node tests/recovery.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

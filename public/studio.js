@@ -44,7 +44,7 @@ function logRange(from,to,a){
  const entries=logs(),id=a?.id||'',line=entries.find(row=>row[0]===from&&row[2]===id)
  if(line){if(line[1]>=to)return;line[1]=to}
  else entries.push([from,to,id,a?.title||''])
- savePref('history',JSON.stringify(entries.slice(-8000)));queueSync()
+ savePref('history',JSON.stringify(entries.slice(-8000)));queueSync();workspace.changed()
 }
 function logClock(s,a){if(s?.start!=null&&!s.break)logRange(s.start,Math.min(Date.now(),s.start+s.duration-s.ms),a)}
 function flush(){
@@ -95,7 +95,7 @@ function insights(panel){
  const input=node('input');input.type='number';input.min=1;input.max=1440;input.value=goal;input.setAttribute('aria-label',L('الهدف بالدقائق','Goal in minutes'))
  panel.append(box(input,button(L('حفظ الهدف بالدقائق','Set goal in minutes'),()=>{
  if(!input.value||!input.checkValidity()){input.reportValidity();return}
- savePref('goal',input.value);queueSync();studioPage()
+ savePref('goal',input.value);queueSync();workspace.changed();studioPage()
  })))
  panel.append(heading(L('آخر ١٢ أسبوع','Last 12 weeks')))
  const grid=node('div','activity')
@@ -195,6 +195,9 @@ function paintMini(){
  if(!mini||mini.closed)return
  try{if(!mini.document.getElementById('miniTime')){mini=null;return}}catch{mini=null;return}
  const doc=mini.document
+ const meter=doc.querySelector('progress')
+ if(meter){meter.max=mode?60000:active().duration;meter.value=mode?elapsed(active())%60000:elapsed(active())}
+ doc.body.classList.toggle('sunny',day)
  doc.documentElement.dir=en?'ltr':'rtl'
  doc.title=$('digits').textContent
  doc.getElementById('miniName').textContent=task?.title||(pomo?$('pLabel').textContent:mode?tr('ساعة إيقاف'):tr('المؤقّت'))
@@ -206,7 +209,7 @@ async function floatClock(){
  if(mini&&!mini.closed){mini.close();mini=null;return}
  mini=window.documentPictureInPicture?await window.documentPictureInPicture.requestWindow({width:320,height:188}):window.open('','_blank','popup,width=340,height=215')
  if(!mini)throw Error()
- mini.document.body.innerHTML='<style>body{background:radial-gradient(ellipse at bottom,#234561,#0b1427);color:#ffe2ae;display:grid;place-content:center;justify-items:center;height:100dvh;margin:0;font:16px system-ui;gap:6px}strong{font-size:min(14vw,29vh);color:white;font-weight:400;font-variant-numeric:tabular-nums}button{border:0;border-radius:22px;background:#f6d499;padding:8px 26px;font:600 15px system-ui;cursor:pointer}span{max-width:88vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}</style><span id="miniName"></span><strong dir="ltr" id="miniTime"></strong><button id="miniGo"></button>'
+ mini.document.body.innerHTML='<style>body{background:radial-gradient(ellipse at bottom,#234561,#0b1427);color:#ffe2ae;display:grid;place-content:center;justify-items:center;height:100dvh;margin:0;font:16px system-ui;gap:6px}strong{font-size:min(14vw,29vh);color:white;font-weight:400;font-variant-numeric:tabular-nums}button{border:0;border-radius:22px;background:#f6d499;padding:8px 26px;font:600 15px system-ui;cursor:pointer}span{max-width:88vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.sunny{background:linear-gradient(150deg,#fff7e6,#eef5f6);color:#754719}.sunny strong{color:#183446}progress{height:5px;width:70vw;accent-color:#e8bc7c}button:focus-visible{outline:2px solid currentColor}</style><span id="miniName"></span><strong dir="ltr" id="miniTime"></strong><progress aria-hidden="true"></progress><button id="miniGo"></button>'
  mini.document.getElementById('miniGo').onclick=()=>$('go').click()
  $('studio').close();paintMini()
  }catch{toast(L('تعذر فتح النافذة. اسمح بالنوافذ المنبثقة.','Allow pop-ups to open the mini timer.'))}
@@ -258,16 +261,17 @@ function toolbox(panel){
  const input=node('input');input.type='file';input.accept='.json';input.hidden=true
  input.onchange=async()=>{
  const f=input.files[0];if(!f)return
- try{if(f.size>4500000)throw Error();if(applyData(JSON.parse(await f.text())))location.reload()}
+ try{if(f.size>10000000)throw Error();if(workspace.restoreCopy(JSON.parse(await f.text())))location.reload()}
  catch{alert(L('تعذر استعادة هذا الملف. راجع صيغته ومساحة التخزين.','Cannot restore this file. Check format and available storage.'))}
  input.value=''
  }
- panel.append(input,box(button(L('تصدير','Export JSON'),()=>download(new Blob([JSON.stringify(snapshot())],{type:'application/json'}),'Lahza-backup.json')),button(L('استعادة','Restore'),()=>input.click())))
+ panel.append(input,box(button(L('تصدير','Export JSON'),()=>download(new Blob([JSON.stringify(workspace.fullCopy())],{type:'application/json'}),'Lahza-backup.json')),button(L('استعادة','Restore'),()=>input.click())))
  cloudControls(panel)
  panel.append(heading(L('اختصارات','Shortcuts')))
  for(const [k,v] of [['Space',L('تشغيل أو إيقاف','Start or pause')],['C / Esc',L('سينما أو خروج','Cinema or exit')],['P',L('مؤقّت مصغّر','Mini timer')],['M',L('كتم التنبيه','Mute alarm')],['S',L('تقدّمي','Progress')],['← →',L('تغيير الساعة','Switch clock')]])panel.append(box(node('kbd','',k),node('span','',v)))
 }
 function studioSync(){
+ workspace.sync()
  $('studioButton').title=L('مساحتك · الإحصائيات والصوت والأدوات','Your space · progress, audio and tools')
  $('exitCinema').textContent=L('خروج','Exit')
  if(cinema)wake()
@@ -279,9 +283,9 @@ function studioSync(){
 // Project a rotating four-column brass frame and a curved glass surface.
 let sculpt=pref('glass','0')==='1',azimuth=.49
 function sculpture(p,flow,t){
- const yaw=azimuth+(flow?.09*Math.sin(t/7000):0),tilt=.137
+ const yaw=azimuth+(flow?.085*Math.sin(t/7000):0),tilt=.186
  function point(x,y,z){
-  const k=920/(920-z)
+  const k=1080/(1080-z)
   return [x*k,(y+z*tilt)*k]
  }
  function disc(y,r,h){
@@ -298,6 +302,7 @@ function sculpture(p,flow,t){
   const [X,Y]=point(x,-144,z),end=point(x,139,z)[1],w=4*920/(920-z)
   const gold=grad(X-w,0,X+w,0,metal)
   g.fillStyle=gold;g.fillRect(X-w,Y,w*2,end-Y)
+  for(let y=Y+32;y<end-30;y+=6)shape('M'+(X-w)+' '+y+'l'+(2*w)+' -1',null,'#fff2c14a',.62)
   for(const y of [Y+14,end-14]){
    g.fillRect(X-w-1,y-14,w*2+2,28)
    for(const r of [-10,0,9])oval(X,y+r,w+2,2,gold,'#895830',.5)
@@ -307,7 +312,7 @@ function sculpture(p,flow,t){
  disc(138,112,10)
  pillars.slice(0,2).forEach(pillar)
  shape(bulb,grad(-78,0,78,0,['#cedeffb0','#4b9bbc22','#10233839','#305a722a','#daf6ffab']),'#f9edcef0',1.5)
- g.save();g.clip(bulb);sandScene(p,flow,t)
+ g.save();g.clip(bulb);g.drawImage(glassLight(),-80,-140,160,280);sandScene(p,flow,t)
  // Glass rim highlights trace the normal at each latitude of the bulb.
  for(const sign of [-1,1]){
   for(const [s,width,c] of [[-1.28,.07,'#fff9e8ba'],[-.89,.105,'#fffdf886'],[-.62,.025,'#ffffffe0'],[.98,.064,'#fffefa90'],[1.34,.045,'#a8dffdbe']]){
@@ -336,12 +341,13 @@ const sceneList=[
  ['rain','مطر','Rain','#16304e,#5a788d'],
  ['forest','غابة','Forest','#143446,#387269'],
  ['ocean','بحر','Sea','#185589,#66bdbc'],
+ ['space','الفضاء','Space','#0a1536,#696aa9'],['aurora','الشفق','Aurora','#06344c,#38be98'],
  ['sunset','غروب','Sunset','#513055,#de8459']
 ]
 let scene=pref('scene','classic')
 function landscape(){
  const layer=$('weather');layer.replaceChildren()
- if(scene==='classic')return
+ if(scene==='classic'||workspace.skies(layer))return
  const c=node('canvas'),w=c.width=Math.floor(innerWidth*1.25),h=c.height=Math.floor(innerHeight*1.25),ctx=c.getContext('2d'),r=randomizer(362)
  layer.append(c)
  const fade=ctx.createLinearGradient(0,0,0,h)
@@ -383,7 +389,7 @@ function scenes(panel){
  panel.append(heading(L('اختر الأجواء','Choose an atmosphere')))
  const grid=node('div','scenes')
  for(const [id,ar,english,paint] of sceneList){
- const b=button(L(ar,english),()=>{scene=id;savePref('scene',id);landscape();studioPage()})
+ const b=button(L(ar,english),()=>{scene=id;savePref('scene',id);landscape();ambience.linked();studioPage()})
  b.style.backgroundImage='linear-gradient(150deg,'+paint+')'
  b.setAttribute('aria-pressed',scene===id);grid.append(b)
  }
@@ -424,7 +430,7 @@ function soundStudio(panel){
  const {track,id}=channel,label=labels[i],f=node('input')
  f.type='file';f.hidden=true;f.accept='audio/*'
  const play=button('',async()=>{
- if(track.error)track.load()
+ ambience.stopFade();if(track.error)track.load()
  if(!track.paused){track.pause();sync();return}
  try{await track.play();sync()}catch(e){sync();if(e.name==='AbortError')return;alert(L('تعذّر تشغيل الملف. جرّب ملفًا آخر.','Unable to play. Choose another file.'))}
  })
@@ -438,7 +444,7 @@ function soundStudio(panel){
  }
  const volume=node('input');volume.type='range';volume.min=0;volume.max=100;volume.value=Math.round(track.volume*100)
  volume.setAttribute('aria-label',label+L(' · مستوى الصوت',' · volume'))
- volume.oninput=()=>{track.volume=Number(volume.value)/100;savePref('vol.'+id,volume.value)}
+ volume.oninput=()=>{ambience.stopFade();track.volume=Number(volume.value)/100;savePref('vol.'+id,volume.value)}
  const row=box(play,volume);track.onpause=track.onplaying=sync
  row.classList.add('soundRow')
  const swap=button(L('ملف','File'),()=>f.click());swap.title=label+' · '+(channel.name||L('اختيار ملف','Select file'));swap.setAttribute('aria-label',swap.title);row.append(swap)
@@ -450,7 +456,8 @@ function soundStudio(panel){
  }
  panel.append(f,row)
  })
- panel.append(button(L('إيقاف الكل','Pause all'),()=>{channels.forEach(c=>c.track.pause());studioPage()}))
+ panel.append(button(L('إيقاف الكل','Pause all'),()=>{ambience.pauseAll();studioPage()}))
+ ambience.ui(panel)
 }
 
 function shareBox(panel,hash){
@@ -502,6 +509,7 @@ function joinRoom(hash){
  update()
 }
 function incoming(){
+ if(['#board','#day','#reports','#awards','#journal','#settings'].includes(location.hash)){workspace.open(location.hash.slice(1));return}
  const hash=location.hash
  if(hash==='#sync'){openStudio('tools');cloudView?.scrollIntoView({block:'nearest'});return}
  if(hash==='#sound'){openStudio('audio');return}
@@ -751,4 +759,51 @@ if(hosted){
  window.addEventListener('storage',e=>{
   if(e.key==='lahza.autoSync'){cloudState=null;syncConflict=false;paintCloud()}
  })
+}
+// Sample the environment through the curved profile. Cache the static glass in
+// image space. Animated frame highlights and sand are composited separately.
+let lensCache
+function glassLight(){
+ const source=$('night')
+ if(lensCache&&lensCache.w===source.width&&lensCache.h===source.height&&lensCache.day===day)return lensCache.layer
+ const env=document.createElement('canvas');env.width=256;env.height=256
+ const ec=env.getContext('2d');ec.drawImage(source,0,0,256,256)
+ const sky=ec.getImageData(0,0,256,256).data
+ const layer=document.createElement('canvas');layer.width=320;layer.height=560
+ const context=layer.getContext('2d'),img=context.createImageData(320,560)
+ for(let j=0;j<560;j++){
+  const y=(j-279.5)/2,k=Math.abs(y)
+  if(k>135)continue
+  const h=Math.floor(k),r=radii[h]+(radii[h+1]-radii[h])*(k-h)
+  const slope=(radii[Math.min(135,h+2)]-radii[Math.max(0,h-2)])/4*Math.sign(y)
+  const length=Math.sqrt(1+slope*slope)
+  for(let i=0;i<320;i++){
+   const x=(i-159.5)/2
+   if(Math.abs(x)>r)continue
+   const nx=x/(r*length),ny=-slope/length,nz=Math.sqrt(1-x*x/(r*r))/length
+   const reflect=.04+.96*Math.pow(1-nz,5)
+   const refraction=nz/1.5-Math.sqrt(1-(1-nz*nz)/2.25)
+   const u=Math.min(255,Math.max(0,Math.round(128+x*.55+nx*refraction*90)))
+   const v=Math.min(255,Math.max(0,Math.round(128+y*.6+ny*refraction*135)))
+   const off=(v*256+u)*4,index=(j*320+i)*4
+   const shine=Math.pow(Math.max(0,-nx*.62-ny*.27+nz*.735),44)*.42+reflect*.83
+   for(let c=0;c<3;c++)img.data[index+c]=sky[off+c]*(1-shine)+[254,241,211][c]*shine
+   img.data[index+3]=Math.min(235,65+shine*150)
+  }
+ }
+ context.putImageData(img,0,0)
+ lensCache={w:source.width,h:source.height,day,layer}
+ return layer
+}
+function coneLight(top){
+ const w=Math.min(78,(143-top)/.51)
+ if(w<1)return
+ g.save()
+ g.beginPath();g.moveTo(0,top);g.lineTo(w,top+w*.51)
+ g.quadraticCurveTo(0,top+w*.8,-w,top+w*.51);g.closePath();g.clip()
+ const tone=g.createConicGradient(0,0,top)
+ for(const [offset,col] of [[0,'#592400aa'],[.11,'#85340580'],[.21,'#eb973822'],[.31,'#fff5be87'],[.42,'#fbd69848'],[1,'#4e220988']])tone.addColorStop(offset,col)
+ g.fillStyle=tone;g.fillRect(-80,top,160,100)
+ g.globalAlpha=.4;g.drawImage(dust,-90,0,180,180)
+ g.restore()
 }

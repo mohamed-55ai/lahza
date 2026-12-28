@@ -384,7 +384,7 @@ header nav{max-width:96vw}
  #focusTools button{font-size:13px;padding:0 7px}
 }
 </style>
-<link rel="stylesheet" href="./studio.css"><div id="weather" aria-hidden="true"></div><header><h1 class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 72" class="sigil" aria-hidden="true" stroke="none"><defs>
+<link rel="stylesheet" href="./studio.css"><link rel="stylesheet" href="./workspace.css"><div id="localWallpaper"></div><div id="lighting"></div><div id="weather" aria-hidden="true"></div><header><h1 class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 72" class="sigil" aria-hidden="true" stroke="none"><defs>
 <linearGradient id="aurum" x1="0" y1="0" x2=".95" y2=".85">
 <stop stop-color="#ffeab7"/><stop offset=".42" stop-color="#efbb6b"/><stop offset=".76" stop-color="#ffe7a8"/><stop offset="1" stop-color="#c78b42"/>
 </linearGradient>
@@ -417,7 +417,7 @@ header nav{max-width:96vw}
 <div id="shade" hidden></div>
 <aside id="tasks" hidden aria-label="قائمة المهام">
 <div class="row"><h2>مهامي</h2><button id="closeTasks" class="round" title="إغلاق المهام" data-i="close"></button></div>
-<div id="summary"></div>
+<div id="summary"></div><button id="boardOpen"></button>
 <form id="taskForm" novalidate>
 <label>المهمة<input aria-describedby="taskError" id="taskName" maxlength="100" required type="text" placeholder="هتركّز على إيه؟" dir="auto" autocomplete="off"></label>
 <div class="row"><input id="project" type="text" maxlength="40" dir="auto"><div id="colors"></div></div><div class="row"><label>المدة بالدقائق<input aria-describedby="taskError" id="minutes" inputmode="numeric" maxlength="4" value="25" required></label>
@@ -428,13 +428,13 @@ header nav{max-width:96vw}
 <details id="finished"><summary id="finishedLabel"></summary><div id="archive"></div></details>
 </aside>
 <dialog id="confirm" aria-labelledby="deleteHeading"><h2 id="deleteHeading">حذف المهمة؟</h2><p id="deleteName" style="overflow-wrap:anywhere"></p><div class="row"><button id="remove">حذف</button><button id="keep" class="primary">إلغاء</button></div></dialog>
-<main id="main"><div id="focusName" dir="auto" hidden></div>
+<main id="main"><div id="welcome" hidden></div><div id="focusName" dir="auto" hidden></div>
 <div id="pStatus" role="status" hidden><strong id="pLabel"></strong><span id="pRound"></span><span id="pDots" aria-hidden="true"></span></div><section aria-label="شكل الساعة"><button class="round" id="prev" title="الشكل السابق" data-i="left"></button><canvas role="img" id="art" width="1100" height="1100"></canvas><button class="round" id="next" title="الشكل التالي" data-i="right"></button></section>
 <div id="read"><span id="digits" role="timer"></span><button id="edit" title="تحديد المدة" data-i="pen"></button></div>
 <div id="presets" class="row" dir="ltr"></div>
 <button id="pConfig" hidden></button><div id="eta" hidden></div><div id="message" role="status"></div><button id="stopAlarm" hidden></button>
 <div class="row" id="actions"><button class="round" id="reset" data-i="reset" title="إعادة ضبط"></button><button id="go"></button><button class="round" id="extra"></button></div>
-<button id="pLink" hidden></button><div id="laps"></div><button id="exportLaps" hidden></button>
+<button id="pLink" hidden></button><button hidden id="breakBreath"></button><button hidden id="reflect"></button><button hidden id="queueStop"></button><div id="laps"></div><button id="exportLaps" hidden></button>
 <div class="row" id="focusTools" hidden><button id="complete"></button><button id="pToggle" hidden></button><button id="back">رجوع للمهام</button></div></main>
 <dialog id="plan" aria-labelledby="planTitle"><form id="planForm" novalidate>
 <h2 id="planTitle"></h2>
@@ -444,7 +444,10 @@ header nav{max-width:96vw}
 <p id="planTotal" aria-live="polite" style="color:var(--gold)"></p><p id="planHelp"></p><p id="planError" role="alert"></p>
 <div class="row"><button class="primary" id="pSave"></button><button type="button" id="pCancel"></button></div>
 </form></dialog><dialog id="panel" aria-labelledby="durationHeading"><form><h2 id="durationHeading">تحديد المدة</h2><div class="row" dir="ltr"><label><input inputmode="numeric" maxlength="2" id="hh">ساعة</label><label><input inputmode="numeric" maxlength="2" id="mm">دقيقة</label><label><input inputmode="numeric" maxlength="2" id="ss">ثانية</label></div><p id="error" role="alert"></p><div class="row"><button id="save">تطبيق</button><button type="button" id="cancel">إلغاء</button></div></form></dialog>
-<dialog id="studio" aria-labelledby="studioHeader"><div id="studioTop"><h2 id="studioHeader"></h2><button class="round" id="studioClose" data-i="close"></button></div><div id="studioNav"></div><div id="studioContent"></div></dialog><button id="exitCinema" hidden></button><div id="flash" role="status" hidden></div>
+<dialog id="workspace" aria-labelledby="workTitle"><div class="workHead"><h2 id="workTitle"></h2><button id="workClose" class="round" data-i="close"></button></div><div id="workNav"></div><div id="workBody"></div></dialog>
+ <button id="zenExit" hidden></button>
+ <dialog id="breathe" aria-label="Breathing"><div id="breathOrb"></div><button id="breathClose"></button></dialog>
+ <dialog id="studio" aria-labelledby="studioHeader"><div id="studioTop"><h2 id="studioHeader"></h2><button id="workOpen"></button><button class="round" id="studioClose" data-i="close"></button></div><div id="studioNav"></div><div id="studioContent"></div></dialog><button id="exitCinema" hidden></button><div id="flash" role="status" hidden></div>
 <script>
 const $=id=>document.getElementById(id),icons={studioIcon:'M3 6H8M12 6H21M3 18H5M9 18H21M3 12H14M18 12H21M8 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
 pom:'M12 7C3 2 1 14 6 20Q8 23 12 21Q16 23 18 20C23 14 21 2 12 7ZM12 7Q11 2 8 2M12 6Q14 1 18 2Q17 6 12 6M12 10V14L15 16',
@@ -653,11 +656,21 @@ function sandScene(p,flow,t){
  g.fillStyle=grad(-w,y,w,y,['#be772c','#ffe4a2','#fada8b','#985321'])
  g.fillRect(-80,y-12,160,24)
  g.globalAlpha=.4;g.drawImage(dust,-90,y-90,180,180);g.restore()
- if(flow)oval(0,y,Math.min(w*.65,12),depth*.36,'#b86b254d')
+ if(flow){
+  const drain=Math.min(w*.65,13)
+  oval(0,y,drain,depth*.36,'#b86b254d')
+  for(let i=0;i<32;i++){
+   const angle=i*2.39996,f=1-((t/1600+i*.618)%1)
+   const radius=(w-1)*f
+   g.fillStyle=i%3?'#a45c228c':'#fff9d4cb'
+   g.fillRect(Math.cos(angle)*radius,y+Math.sin(angle)*depth*f*.82+(1-f)*depth*.17,.92,.72)
+  }
+ }
  }
  if(p>0){
  texture(pile,grad(-72,0,72,0,['#74401b','#d89037','#ffd984','#edaa4f','#99531e','#74340c']),0)
- shape('M-77 '+(b+39)+'L0 '+b+'L76 '+(b+39),null,'#ffdf91',1)
+ if(sculpt&&g.createConicGradient)coneLight(b)
+ shape('M-77 '+(b+39)+'L0 '+b+'L76 '+(b+39),null,'#ffdf91',.8)
  }
  if(flow)stream(b,t)
 }
@@ -890,7 +903,7 @@ function silence(){
  clearAlarmUI()
 }
 $('stopAlarm').onclick=silence
-function ring(){announce();
+function ring(){announce();workspace.ended();
  if(!sound)return
  silence();unlock()
  if(!audio||audio.state!=='running'){
@@ -1167,6 +1180,7 @@ document.addEventListener('keydown',()=>{if(sound&&audio?.state!=='running')unlo
 if(!$('tasks').hidden&&e.key==='Escape'){openList(false);return}
 if(e.target.closest('input,select,textarea,aside')||task?.done||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
 if(e.code==='Space'&&(!e.target.matches('button')||!e.target.matches(':focus-visible'))){e.preventDefault();$('go').click()}
+if(e.ctrlKey||e.metaKey||e.altKey)return
 if(e.code==='KeyR'&&!task&&!active().start)reset()
 if(e.code==='ArrowRight')$('next').click()
 if(e.code==='ArrowLeft')$('prev').click()}
@@ -1203,7 +1217,7 @@ function write(){
  const running=changed.find(busy)
  if(running)for(const a of merged)if(busy(a)&&a.id!==running.id)holdTask(a)
  localStorage.setItem(key,JSON.stringify(merged))
- baseline=indexTasks(merged);queueSync()
+ baseline=indexTasks(merged);queueSync();workspace.changed()
  }catch{warn()}
 }
 
@@ -1250,7 +1264,7 @@ $('taskForm').onsubmit=e=>{
  $('search').value='';clearForm();write();render();update();$('taskName').focus()
 }
 function finish(a){
- holdTask(a);a.done=!a.done
+ holdTask(a);a.done=!a.done;workspace.completed(a)
  if(editing===a.id)clearForm()
  write();render();update()
 }
@@ -1275,7 +1289,9 @@ function render(){
  let el=document.createElement('article');el.className='item'+(a.done?' completed':'');el.id='job-'+a.id
  el.innerHTML='<div class="row"><button class="round check" title="'+(a.done?tr('إعادة فتح'):tr('إتمام المهمة'))+'">'+(a.done?icon('check'):'')+'</button><strong dir="auto"></strong><button class="round change" title="'+tr('تعديل')+'">'+icon('pen')+'</button><button class="round trash" title="'+tr('حذف')+'">'+icon('trash')+'</button></div><div class="details muted">'+(a.high?'<span class="important">'+tr('⚑ عالية ·')+' </span>':'')+'<span class="remaining"></span></div><progress aria-label="'+tr('الوقت المنقضي')+'"></progress><div class="row buttons"><button class="startTask">'+icon('glass')+''+tr('تركيز هنا')+'</button><button class="pTask">'+icon('pom')+pName()+'</button><button class="openTask" title="'+tr('تبويب جديد')+'">'+icon('external')+'</button></div>'
  let q=s=>el.querySelector(s)
- q('strong').textContent=a.title;markTask(a,el);q('progress').max=a.duration
+ q('strong').textContent=a.title;markTask(a,el);
+ const more=button(en?'Details':'تفاصيل',()=>workspace.open('board',a.id),'moreTask')
+ q('.details').append(more);q('progress').max=a.duration
  q('.buttons').hidden=q('progress').hidden=a.done
  q('.check').onclick=()=>finish(a)
  q('.change').onclick=()=>{
@@ -1381,7 +1397,7 @@ function choose(direction){
  style=(style+direction+3)%3;savePref('clock',String(style));update()
  if(!reduce.matches&&$('art').animate){
  $('art').getAnimations().forEach(a=>a.cancel())
- $('art').animate([{opacity:.48,transform:'translateX('+direction*12+'px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'})
+ $('art').animate([{opacity:.25,transform:'perspective(840px) translateX('+direction*18+'px) rotateY('+direction*16+'deg) scale(.94)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.23,1,.32,1)'})
  }
 }
 let swipe
@@ -1434,9 +1450,9 @@ setInterval(()=>{
 addEventListener('pagehide',persist)
 addEventListener('pageshow',e=>{if(e.persisted)update()})
 document.onvisibilitychange=()=>update()
-</script><script src="./studio.js"></script><script>
+</script><script src="./studio.js"></script><script src="./workspace.js"></script><script>
 restore()
-refreshUI();route();incoming();addEventListener("hashchange",incoming)
+refreshUI();route();workspace.boot();incoming();addEventListener("hashchange",incoming)
 
 if('serviceWorker' in navigator && window.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 </script></html>
